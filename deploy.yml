@@ -1,0 +1,45 @@
+name: "Deploy Functio App"
+run-name: "${{ github.actor }} triggered Function App Deployment on ${{ github.event.inputs.Environment || 'dev' }} using ${{ github.ref_name }} via ${{ github.event_name }}"
+
+on:
+  push:
+    paths-ignore:
+      - "*.md"
+      - "**/.github/**"
+  workflow_dispatch:
+    inputs:
+      Environment:
+        description: "Select the environment to deploy to"
+        required: true
+        type: choice
+        default: "dev"
+        options:
+          - dev
+          - test
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  function:
+    name: "Function App"
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.Environment || 'dev' }}
+    env:
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+    steps:
+      # Checkout the repository to the GitHub Actions runner
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: action/python@
+        with:
+          terraform_version: 1.14.1
+      - name: Azure Login action
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - 
